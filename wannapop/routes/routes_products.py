@@ -1,18 +1,22 @@
 from flask import Blueprint, redirect, url_for, render_template, flash, request, abort, current_app
 from flask_login import current_user, login_required
+from sqlalchemy import or_
 from datetime import datetime
 from werkzeug.utils import secure_filename
 import os
 
 from ..models.product import db, Product
 from ..models.category import Category
+from ..models.offer import Offer
+from ..models.accepted_offer import AcceptedOffer
 from ..models.blocked_product import BlockedProduct
+from ..models.blocked_users import BlockedUser
 from ..forms.product_form import ProductForm, ProductUpdateForm
 from ..forms.delete_form import DeleteForm
 from ..forms.blocked_product_form import BlockedProductForm, UnblockedProductForm
+from ..forms.offer_form import OfferForm
 
 from .helper_role import HelperRole as hr
-
 
 # Blueprint
 product_bp = Blueprint(
@@ -25,32 +29,72 @@ product_bp = Blueprint(
 def products_read(id):
     blockForm = BlockedProductForm()
     unblockForm = UnblockedProductForm()
+    offerForm = OfferForm()
 
-    bloqueado=db.session.get(BlockedProduct, id)
     product = db.get_or_404(Product, id)
 
-    if bloqueado and (product.seller_id != current_user.id and current_user.role.name == 'wanner'):
+    if product.blockedProduct != None and (product.seller_id != current_user.id and current_user.role.name == 'wanner'):
         return abort(404)
-    return render_template("products/product_read.html", product=product, blockForm=blockForm, unblockForm=unblockForm, bloqueado=bloqueado)
+    return render_template("products/product_read.html", product=product, blockForm=blockForm, unblockForm=unblockForm, offerForm=offerForm)
 
 @product_bp.route('/products/list', methods=['GET'])
 @login_required
 @hr.require_view_permission.require(http_exception=403)
 def products_list():
-    products = db.session.execute(db.select(Product).order_by(Product.title)).scalars()
-    return render_template('products/product_list.html', products=products)
+    search = request.args.get("search")
+    page = request.args.get('page', 1, type=int)
+    per_page = 10
+    query = db.select(Product).where(~Product.offers.any(Offer.accepted_offer.has()))
+
+    if search:
+        query=query.where(or_(Product.title.ilike(f"%{search}%"), Product.description.ilike(f"%{search}%")))
+
+    query=query.order_by(Product.title)
+    pagination=db.paginate(query, page=page,per_page=per_page, error_out=False)
+    return render_template('products/product_list.html', products=pagination.items, pagination=pagination)
+
+@product_bp.route('/products/category/<int:categoryId>', methods=['GET'])
+@login_required
+@hr.require_view_permission.require(http_exception=403)
+def products_by_category(categoryId):
+    page = request.args.get('page', 1, type=int)
+    per_page = 10
+
+    query = db.select(Product).where(~Product.offers.any(Offer.accepted_offer.has()),Product.category_id == categoryId)
+    
+    query=query.order_by(Product.title)
+    pagination=db.paginate(query, page=page,per_page=per_page, error_out=False)
+    return render_template('products/product_list.html', products=pagination.items, pagination=pagination)
+
+@product_bp.route('/products/user/<int:id>')
+@login_required
+@hr.require_view_permission.require(http_exception=403)
+def products_by_user(id):
+    page = request.args.get('page', 1, type=int)
+    per_page = 10
+
+    query = db.select(Product).where(~Product.offers.any(Offer.accepted_offer.has()), Product.seller_id==id)
+        
+    query=query.order_by(Product.title)
+    pagination=db.paginate(query, page=page,per_page=per_page, error_out=False)
+    return render_template('products/product_list.html', products=pagination.items, pagination=pagination, user_filter=True)
 
 @product_bp.route('/products/create', methods=['GET','POST'])
 @login_required
 @hr.require_wanner_role.require(http_exception=403)
 def products_create():
+    user_bloqueado=db.session.get(BlockedUser, current_user.id)
+    if user_bloqueado:
+        flash("ERROR. No puedes crear un producto estando bloqueado", 'error')
+        return redirect (url_for('product_bp.products_list'))
+    
     categories = db.session.query(Category).order_by(Category.name).all()
     form = ProductForm()
     form.category_id.choices = [(category.id, category.name) for category in categories]
 
     if request.method != 'GET' and request.method != 'POST':
         abort(404)
-
+    
     if request.method == 'POST':
         if form.validate_on_submit():
             try:
@@ -94,6 +138,10 @@ def products_update(id):
 
     if(product.seller_id != current_user.id):
         flash("No puedes modificar un producto que no es tuyo", "error")
+        return redirect(url_for('product_bp.products_read',id=product.id))
+
+    if(product.is_sold):
+        flash("No puedes modificar un producto que ya está vendido", "error")
         return redirect(url_for('product_bp.products_read',id=product.id))
 
     if request.method != 'GET' and request.method != 'POST':
@@ -143,6 +191,14 @@ def products_delete(id):
 
     if(product.seller_id != current_user.id):
         flash("No puedes eliminar un producto que no es tuyo", "error")
+        return redirect(url_for('product_bp.products_read',id=product.id))
+
+    if(product.is_sold):
+        flash("No puedes eliminar un producto vendido", "error")
+        return redirect(url_for('product_bp.products_read',id=product.id))
+
+    if(product.offers):
+        flash("No puedes eliminar un producto que tiene ofertas", "error")
         return redirect(url_for('product_bp.products_read',id=product.id))
     
     if request.method != 'GET' and request.method != 'POST':

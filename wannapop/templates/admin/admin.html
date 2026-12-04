@@ -1,74 +1,80 @@
 {% extends 'base.html' %}
 {% block content %}
-<main class="text-center d-flex flex-column align-items-center">
-    <h3 class="mt-3 mb-4">PRODUCTOS BLOQUEADOS</h3>
-	<form action="{{ url_for('admin_bp.unblockProduct') }}" method="POST">
-		{{ formUnblockProduct.csrf_token }}
-		<table class="table table-hover align-middle">
-			<thead class="table-light">
-				<tr class="text-center">
-					<th></th>
-					<th>NOMBRE</th>
-					<th>PRECIO</th>
-					<th>FECHA PUBLICACIÓN</th>
-					<th>CATEGORÍA</th>
-					<th>BLOQUEADO POR</th>
-					<th>MOTIVO BLOQUEO</th>
-					<th>FECHA DE BLOQUEO</th>
-					<th class="w-100"></th>
-				</tr>
-			</thead>
-			<tbody>
-				{% for (blockedProduct) in blockedProducts %}
-				<tr class="table-danger">
-        		    <td><input type="checkbox" value="{{blockedProduct.product_id}}" class="danger" name="product_to_unblock_id"></td>
-					<td>{{ blockedProduct.product.title }}</td>
-					<td>{{ blockedProduct.product.price }}€</td>
-					<td>{{ blockedProduct.product.created }}</td>
-					<td>{{ blockedProduct.product.category.name }}</td>
-					<td>{{ blockedProduct.moderator.name }}</td>
-					<td>{{ blockedProduct.reason }}</td>
-					<td>{{ blockedProduct.created }}</td>
-					<td><a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=blockedProduct.product_id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
-				</tr>
-				{% endfor %}
-			</tbody>
-		</table>
-		{{ formUnblockProduct.submit(value="Desbloquear", class_="btn btn-danger mb-4",onclick="return confirm('Seguro/a que quieres desbloquear los productos seleccionados');") }}
-	</form>
+<main class="main-wide">
+    <h3 class="text-center mt-3 mb-4">PRODUCTOS BLOQUEADOS</h3>
+    <form action="{{ url_for('admin_bp.unblockProduct') }}" method="POST">
+        {{ formUnblockProduct.csrf_token }}
+        <div class="card mb-3">
+            <ul class="list-group list-group-flush">
+                {% for (blockedProduct) in blockedProducts %}
+                <li class="list-group-item table-danger d-flex gap-3 align-items-start">
+                    <input type="checkbox" value="{{blockedProduct.product_id}}" class="danger mt-1" name="product_to_unblock_id">
+                    <div class="row row-cols-2 row-cols-md-4 g-2 flex-grow-1 small">
+                        <div><div class="text-muted">NOMBRE</div>{{ blockedProduct.product.title }}</div>
+                        <div><div class="text-muted">PRECIO</div>{{ blockedProduct.product.price }}€</div>
+                        <div><div class="text-muted">FECHA PUBLICACIÓN</div>{{ blockedProduct.product.created }}</div>
+                        <div><div class="text-muted">CATEGORÍA</div>{{ blockedProduct.product.category.name }}</div>
+                        <div><div class="text-muted">BLOQUEADO POR</div>{{ blockedProduct.moderator.name }}</div>
+                        <div><div class="text-muted">MOTIVO BLOQUEO</div>{{ blockedProduct.reason }}</div>
+                        <div><div class="text-muted">FECHA DE BLOQUEO</div>{{ blockedProduct.created }}</div>
+                    </div>
+                    <a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=blockedProduct.product_id) }}"><img width="24" src="../../static/img/ojo.png"></a>
+                </li>
+                {% else %}
+                <li class="list-group-item">
+                    <div class="row row-cols-2 row-cols-md-4 g-2 small text-muted">
+                        <div>NOMBRE</div>
+                        <div>PRECIO</div>
+                        <div>FECHA PUBLICACIÓN</div>
+                        <div>CATEGORÍA</div>
+                        <div>BLOQUEADO POR</div>
+                        <div>MOTIVO BLOQUEO</div>
+                        <div>FECHA DE BLOQUEO</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="text-center">
+            {{ formUnblockProduct.submit(value="Desbloquear", class_="btn btn-danger mb-4") }}
+        </div>
+    </form>
 <hr>
-    <h3 class="mt-3 mb-4"> LISTA DE USUARIOS</h3>
-	<form action="{{ url_for('admin_bp.unblockUser') }}" method="POST">
-		{{ formUnblockUser.csrf_token }}
-		<table class="table table-hover align-middle">
-			<thead class="table-light">
-				<tr class="text-center">
-            	    <th></th>
-				    <th>NOMBRE</th>
-				    <th>EMAIL</th>
-				    <th>FECHA DE ALTA</th>
-				    <th>ROL</th>
-    			    <th>MOTIVO BLOQUEO</th>
-    			    <th>FECHA DE BLOQUEO</th>
-				    <th class="w-100"></th>
-		    	</tr>
-			</thead>
-			<tbody>
-				{% for (blockedUser) in blockedUsers %}
-				<tr class="table-danger">
-		    	    <td><input type="checkbox" value="{{blockedUser.user_id}}" class="danger" name="user_to_unblock_id"></td>
-					<td>{{ blockedUser.user.name }}</td>
-					<td>{{ blockedUser.user.email }}</td>
-					<td>{{ blockedUser.user.created.strftime('%d/%m/%Y') }}</td>
-					<td>{{ blockedUser.user.role.name }}</td>
-		    	    <td>{{ blockedUser.reason }}</td>
-		    	    <td>{{ blockedUser.created }}</td>
-					<td><a class="text-decoration-none text-black" href="{{ url_for('user_bp.users_read', id=blockedUser.user_id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
-		    	</tr>
-				{% endfor %}
-			</tbody>
-		</table>
-		{{ formUnblockUser.submit(value="Desbloquear", class_="btn btn-danger mb-4",onclick="return confirm('Seguro/a que quieres desbloquear los usuarios seleccionados?');") }}
-	</form>
+    <h3 class="text-center mt-3 mb-4"> LISTA DE USUARIOS</h3>
+    <form action="{{ url_for('admin_bp.unblockUser') }}" method="POST">
+        {{ formUnblockUser.csrf_token }}
+        <div class="card mb-3">
+            <ul class="list-group list-group-flush">
+                {% for (blockedUser) in blockedUsers %}
+                <li class="list-group-item table-danger d-flex gap-3 align-items-start">
+                    <input type="checkbox" value="{{blockedUser.user_id}}" class="danger mt-1" name="user_to_unblock_id">
+                    <div class="row row-cols-2 row-cols-md-3 g-2 flex-grow-1 small">
+                        <div><div class="text-muted">NOMBRE</div>{{ blockedUser.user.name }}</div>
+                        <div class="text-break"><div class="text-muted">EMAIL</div>{{ blockedUser.user.email }}</div>
+                        <div><div class="text-muted">FECHA DE ALTA</div>{{ blockedUser.user.created.strftime('%d/%m/%Y') }}</div>
+                        <div><div class="text-muted">ROL</div>{{ blockedUser.user.role.name }}</div>
+                        <div><div class="text-muted">MOTIVO BLOQUEO</div>{{ blockedUser.reason }}</div>
+                        <div><div class="text-muted">FECHA DE BLOQUEO</div>{{ blockedUser.created }}</div>
+                    </div>
+                    <a class="text-decoration-none text-black" href="{{ url_for('user_bp.users_read', id=blockedUser.user_id) }}"><img width="24" src="../../static/img/ojo.png"></a>
+                </li>
+                {% else %}
+                <li class="list-group-item">
+                    <div class="row row-cols-2 row-cols-md-3 g-2 small text-muted">
+                        <div>NOMBRE</div>
+                        <div>EMAIL</div>
+                        <div>FECHA DE ALTA</div>
+                        <div>ROL</div>
+                        <div>MOTIVO BLOQUEO</div>
+                        <div>FECHA DE BLOQUEO</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="text-center">
+            {{ formUnblockUser.submit(value="Desbloquear", class_="btn btn-danger mb-4") }}
+        </div>
+    </form>
 </main>
 {% endblock %}

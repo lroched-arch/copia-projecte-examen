@@ -1,42 +1,67 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<main>
-	<h3 class="text-center m-3"> LISTA DE PRODUCTOS</h3>
-	<table class="table table-hover align-middle">
-		<thead class="table-light">
-			<tr class="text-center">
-				<th>NOMBRE</th>
-				<th>FOTOGRAFÍA</th>
-				<th>PRECIO</th>
-				<th>FECHA PUBLICACIÓN</th>
-				<th>CATEGORÍA</th>
-				<th>ESTADO</th>
-				<th>VENDEDOR</th>
-				<th class="w-100"></th>
-			</tr>
-		</thead>
+<main class="main-wide">
+    <h3 class="text-center m-3"> LISTA DE PRODUCTOS</h3>
 
-		{% for (product) in products %}
-		{% if not product.blockedProduct or current_user.role.name in ['admin', 'moderator'] %}
-		<tr class=" {{'table-danger' if product.blockedProduct }} ">
-			<td>{{ product.title }}</td>
-			<td><img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" height="60"></td>
-			<td>{{ product.price }}€</td>
-			<td>{{ product.created }}</td>
-			<td>{{ product.category.name }}</td>
-			<td>{{ product.status}}</td>
-			<td>{{ product.seller.name }}</td>
-			<td><a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
-		</tr>
-		{%endif%}
-		{% endfor %}
-	</table>
-	
-	{% if current_user.role.name == 'wanner' %}
-	<div class=" justify-content-center text-center p-2">
-		<a class="mt2 btn-primary text-decoration-none" href="{{ url_for('product_bp.products_create') }}">Crear un nuevo producto</a>
-	</div>
-	{%endif%}
+    <form class="my-4 d-flex justify-content-center align-items-center" action="{{ url_for('product_bp.products_list') }}" method='GET'>
+        <label for="search" class="visually-hidden">Buscador</label>
+        <input class="rounded mx-2 px-2" id="search" placeholder="Busca por título o descripción" name="search" value="{{ request.args.get('search', '') }}">
+        <button class="btn-primary" type="submit">Buscar</button>
+    </form>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-3 justify-content-center">
+        {% for (product) in products %}
+        {% if not product.blockedProduct or current_user.role.name in ['admin', 'moderator'] %}
+        <div class="col">
+            <div class="card h-100 {{'bg-danger-subtle' if product.blockedProduct }} {{'bg-success-subtle' if product.is_sold }}">
+                <img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" class="card-img-top object-fit-cover" height="180">
+                <div class="card-body small">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div><div class="text-muted">NOMBRE</div><b>{{ product.title }}</b></div>
+                        <a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a>
+                    </div>
+                    <div class="row row-cols-2 g-2">
+                        <div><div class="text-muted">PRECIO</div>{{ product.price }}€</div>
+                        <div><div class="text-muted">ESTADO</div>{{ product.status}}</div>
+                        <div><div class="text-muted">CATEGORÍA</div><a href="{{ url_for('product_bp.products_by_category', categoryId=product.category_id) }}">{{ product.category.name }}</a></div>
+                        <div><div class="text-muted">VENDEDOR</div><a href="{{ url_for('user_bp.users_read', id=product.seller_id)}}">{{ product.seller.name }}</a></div>
+                        <div class="col-12"><div class="text-muted">FECHA PUBLICACIÓN</div>{{ product.created }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {%endif%}
+        {% else %}
+        <div class="d-flex justify-content-center align-items-center">
+            <h5 class="text-center mb-2 bg-danger-subtle">NO SE HAN ENCONTRADO PRODUCTOS</h5>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex my-3 ">
+    {% if pagination.has_prev %}
+        <a class="btn-primary text-decoration-none"
+           href="{{ url_for(request.endpoint, page=pagination.prev_num, search=request.args.get('search'), **request.view_args) }}">
+            Anterior
+        </a>
+		<span class="mx-auto align-self-center">Página {{ pagination.page }} de {{ pagination.pages }}</span>
+    {% endif %}
+
+    {% if pagination.has_next %}
+        <a class="btn-primary text-decoration-none ms-auto"
+           href="{{ url_for(request.endpoint, page=pagination.next_num, search=request.args.get('search'), **request.view_args) }}">
+            Siguiente
+
+        </a>
+		
+    {% endif %}
+    </div>
+
+    {% if current_user.role.name == 'wanner' and not user_filter %}
+    <div class=" justify-content-center text-center p-2">
+        <a class="mt-2 btn-primary text-decoration-none" href="{{ url_for('product_bp.products_create') }}">Crear un nuevo producto</a>
+    </div>
+    {%endif%}
 </main>
 {% endblock %}

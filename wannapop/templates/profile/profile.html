@@ -9,7 +9,7 @@
     {% else %}
         {% set avatar_src = url_for('static', filename='uploads/avatar_per_defecte.png') %}
     {% endif %}
-
+    
     <div class="text-center mb-4">
         <form class="m-2" action="/profile" method="POST" enctype="multipart/form-data">
             {{ form.csrf_token }}
@@ -63,37 +63,76 @@
             </div>
         </form>
     </div>
+        <div class="row g-3 my-3 text-center justify-content-center">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <small class="text-muted">Ganado en ventas</small>
+                        <p class="fs-5 mb-0">{{ "%.2f"|format(total_sales) }} €</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <small class="text-muted">Gastado en compras</small>
+                        <p class="fs-5 mb-0">{{ "%.2f"|format(total_purchases) }} €</p>
+                    </div>
+                </div>
+            </div>
+                    <div class="col-md-4">
+            <div class="card h-100" style="border-color: var(--color-primary)">
+                <div class="card-body">
+                    <small class="text-muted">Balance</small>
+                    <p class="fs-5 mb-0 fw-bold {{ 'text-success' if balance >= 0 else 'text-danger' }}">
+                        {{ "%.2f"|format(balance) }} €
+                    </p>
+                </div>
+            </div>
+        </div>
+        </div>
+   
 
     {% if current_user.role.name=="wanner"%}
     <h3 class="text-center m-3">LISTA DE PRODUCTOS</h3>
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
-			<tr class="text-center">
-				<th>NOMBRE</th>
-				<th>FOTOGRAFÍA</th>
-				<th>PRECIO</th>
-				<th>FECHA PUBLICACIÓN</th>
-				<th>CATEGORÍA</th>
-                <th>ESTADO</th>
-                <th class="w-100"></th>
-			</tr>
-		</thead>
+    <div class="row row-cols-1 row-cols-sm-2 g-3 mb-3">
         {% for (product) in products %}
         {% if current_user.id==product.seller_id%}
-        <tr class="{% if product.blockedProduct %}table-danger{% endif %}">
-			<td>{{ product.title }}</td>
-			<td>
-				<img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" height="60">
-			</td>
-			<td href="{{ url_for('product_bp.products_read', id=product.id) }}">{{ product.price }}€</td>
-			<td>{{ product.created }}</td>
-			<td>{{ product.category.name }}</td>
-            <td>{{ product.status }}</td>
-            <td><a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
-		</tr>
+        <div class="col">
+            <div class="card h-100 {% if product.blockedProduct %}bg-danger-subtle{% endif %}">
+                <img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" class="card-img-top object-fit-cover" height="160">
+                <div class="card-body small">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div><div class="text-muted">NOMBRE</div><b>{{ product.title }}</b></div>
+                        <a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a>
+                    </div>
+                    <div class="row row-cols-2 g-2">
+                        <div><div class="text-muted">PRECIO</div>{{ product.price }}€</div>
+                        <div><div class="text-muted">ESTADO</div>{{ product.status }}</div>
+                        <div><div class="text-muted">CATEGORÍA</div>{{ product.category.name }}</div>
+                        <div class="col-12"><div class="text-muted">FECHA PUBLICACIÓN</div>{{ product.created }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
         {% endif %}
+        {% else %}
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body small text-muted">
+                    <div class="mb-2">NOMBRE</div>
+                    <div class="row row-cols-2 g-2">
+                        <div>PRECIO</div>
+                        <div>ESTADO</div>
+                        <div>CATEGORÍA</div>
+                        <div class="col-12">FECHA PUBLICACIÓN</div>
+                    </div>
+                </div>
+            </div>
+        </div>
         {% endfor%}
-    </table>
+    </div>
     {% endif %}
 </main>
 {% endblock %}

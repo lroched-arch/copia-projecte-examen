@@ -30,7 +30,7 @@
             {% for (error) in form.avatar.errors %}
                <span class="error">{{ error }}</span>
             {% endfor %}
-            <p class="text-center">{{ form.submit(class="mt2 btn-primary", value="REGISTRAR") }}</p>
+            <p class="text-center">{{ form.submit(class="mt-2 btn-primary", value="REGISTRAR") }}</p>
          </form>
       <a class="btn btn-link text-muted" href="{{ url_for('main_bp.index') }}">← Volver a la página de inicio</a>
 </main>

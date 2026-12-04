@@ -1,6 +1,7 @@
 from flask import Blueprint, redirect, url_for, render_template, flash, request, abort, current_app
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import or_
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from werkzeug.datastructures import FileStorage
@@ -10,6 +11,8 @@ from datetime import datetime
 from ..models.user import db, User
 from ..models.role import Role
 from ..models.blocked_users import BlockedUser
+from ..models.offer import Offer
+from ..models.product import Product
 from ..forms.user_form import UserForm, UserUpdateForm
 from ..forms.blocked_user_form import BlockedUserForm, UnBlockedUserForm
 from ..forms.delete_form import DeleteForm
@@ -25,8 +28,14 @@ user_bp = Blueprint(
 @login_required
 @hr.require_view_permission.require(http_exception=403)
 def users_list():
-    users = db.session.execute(db.select(User).order_by(User.name)).scalars().all()
-    return render_template('users/users_list.html', users=users)
+    search = request.args.get('search')
+    page = request.args.get('page',1, type=int)
+    query = db.select(User)
+    if search:
+        query=query.where(or_(User.name.ilike(f"%{search}%"), User.email.ilike(f"%{search}%")))
+    query=query.order_by(User.name)
+    pagination=db.paginate(query, page=page,per_page=10, error_out=False)    
+    return render_template('users/users_list.html', users=pagination.items, pagination=pagination)
 
 @user_bp.route('/users/read/<int:id>', methods=['GET'])
 @login_required
@@ -35,9 +44,12 @@ def users_read(id):
     form_unblocked=UnBlockedUserForm()
     
     bloqueado=db.session.get(BlockedUser, id)
-    
     user = db.get_or_404(User, id)
-    return render_template('users/user_read.html', user_id=id, user=user, form_blocked=form_blocked, form_unblocked=form_unblocked, bloqueado=bloqueado)
+    received_offers = db.session.execute(db.select(Offer).join(Offer.product).where(Product.seller_id == user.id)).scalars().all()
+    accepted_received = db.session.execute(db.select(Offer).join(Offer.product).where(Product.seller_id == user.id, Offer.accepted_offer != None)).scalars().all()
+    offers_accepted= db.session.execute(db.select(Offer).join(Offer.product).where(Offer.buyer_id == user.id, Offer.accepted_offer != None)).scalars().all()
+    
+    return render_template('users/user_read.html', user_id=id, user=user, form_blocked=form_blocked, form_unblocked=form_unblocked, bloqueado=bloqueado, received_offers=received_offers, accepted_received=accepted_received, offers_accepted=offers_accepted)
 
 
 #CREATE USER
@@ -105,6 +117,10 @@ def users_delete(id):
     # select amb 1 resultat
     user = db.get_or_404(User, id)
     
+    if user.products or user.offers:
+        flash("No es pot eliminar un usuari amb ofertes o productes actius")
+        return redirect(url_for('user_bp.users_list'))
+
     if current_user.id == user.id:
         flash("No puedes eliminarte a ti mismo", "error")
         return redirect(url_for('user_bp.users_list'))

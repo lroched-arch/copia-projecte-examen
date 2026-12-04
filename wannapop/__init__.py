@@ -49,7 +49,7 @@ def create_app():
 
     # Inicialització Blueprints
     with app.app_context():
-        from .routes import routes_main, routes_users, routes_products, routes_auth, routes_block_users, routes_block_products, routes_profile, routes_admin
+        from .routes import routes_main, routes_users, routes_products, routes_auth, routes_block_users, routes_block_products, routes_profile, routes_admin, routes_sales, routes_purchases
         app.register_blueprint(routes_main.main_bp)
         app.register_blueprint(routes_users.user_bp)
         app.register_blueprint(routes_products.product_bp)
@@ -58,5 +58,7 @@ def create_app():
         app.register_blueprint(routes_block_products.blocked_product_bp)
         app.register_blueprint(routes_profile.profile_bp)
         app.register_blueprint(routes_admin.admin_bp)
+        app.register_blueprint(routes_sales.sales_bp)
+        app.register_blueprint(routes_purchases.purchase_bp)
     return app
 

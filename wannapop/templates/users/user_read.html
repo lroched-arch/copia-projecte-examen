@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<main>
+<main >
 
     {% if user.avatar and user.avatar.startswith('http') %}
     {% set avatar_src = user.avatar %}
@@ -34,6 +34,18 @@
                     <span>{{ user.type }}</span>
                 </li>
                 {%endif%}
+                <li class="list-group-item small text-uppercase text-muted fw-bold">Como comprador</li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Ofertas realizadas</span>
+                    <span>{{ user.offers | length }} <small class="text-muted">({{ offers_accepted | length }} aceptadas)</small></span>
+                </li>
+
+                <li class="list-group-item small text-uppercase text-muted fw-bold">Como vendedor</li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Ofertas recibidas</span>
+                    <span>{{ received_offers | length }} <small class="text-muted">({{ accepted_received | length }} aceptadas)</small></span>
+                </li>
+
             </ul>
         </div>
 
@@ -77,7 +89,10 @@
                 <a class="btn btn-outline-danger" href="{{url_for('user_bp.users_delete', id=user.id)}}">Borrar</a>
             </div>
         {%endif%}
-        
+        <div class=" justify-content-center text-center p-2">
+            <a class="mt-2 btn-primary text-decoration-none"href="{{url_for('product_bp.products_by_user', id=user.id)}}">Ver productos de este usuario</a>
+
+        </div>
         
         <div class="text-center mt-3">
             <a class="btn btn-link text-muted" href="{{url_for('user_bp.users_list')}}">← Volver a la lista de usuarios</a>

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="main-wide">
+    <h3 class="text-center mt-4 mb-3" style="color: var(--color-primary)">Mis compras</h3>
+
+    <ul class="nav nav-pills justify-content-center mb-4">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'purchase_bp.purchases_pending' }}"
+                href="{{ url_for('purchase_bp.purchases_pending') }}">Pendientes</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'purchase_bp.purchases_accepted' }}"
+                href="{{ url_for('purchase_bp.purchases_accepted') }}">Aceptadas</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'purchase_bp.purchases_inactive' }}"
+            href="{{ url_for('purchase_bp.purchases_inactive') }}">Ofertas inactivas</a>
+        </li>
+    </ul>
+
+    {% for offer in purchases %}
+    <div class="card mb-4">
+        <div class="card-header d-flex flex-wrap align-items-center gap-3">
+            <img src="{{ offer.product.photo }}" alt="{{ offer.product.title }}" height="50">
+            <b>{{ offer.product.title }}</b>
+            <span class="ms-md-auto">Precio: {{ offer.product.price }} €</span>
+        </div>
+
+        <div class="card-body d-flex flex-column flex-md-row gap-3 align-items-md-center">
+
+            <div class="d-flex justify-content-between flex-md-column flex-shrink-0">
+                <div>
+                    <small class="text-muted">Vendedor</small><br>
+                    <b>{{ offer.product.seller.name }}</b><br>
+                    <small class="text-muted">{{ offer.created.strftime('%d/%m/%Y') }}</small>
+                </div>
+                <div class="text-end text-md-start">
+                    <small class="text-muted">Tu oferta</small><br>
+                    <span class="fs-5 text-nowrap">{{ offer.offer }} €</span>
+                </div>
+            </div>
+
+            <form class="d-flex flex-column flex-sm-row gap-2 flex-grow-1 align-items-sm-center"
+                action="{{ url_for('purchase_bp.purchases_update', offer_id=offer.id) }}" method="POST">
+                {{ form.csrf_token }}
+                {{ form.offer(class="form-control form-control-sm", value=offer.offer) }}
+                {{ form.submit(class="btn-primary text-nowrap", value="Actualizar") }}
+            </form>
+
+            <form action="{{ url_for('purchase_bp.purchases_delete', offer_id=offer.id) }}" method="POST"
+                  class="flex-shrink-0">
+                {{ delete_form.csrf_token }}
+                {{ delete_form.submit(class="btn btn-outline-danger btn-sm w-100", value="Eliminar") }}
+            </form>
+
+        </div>
+    </div>
+    {% else %}
+    <p class="text-center">No tienes ofertas pendientes.</p>
+    {% endfor %}
+</main>
+{% endblock %}

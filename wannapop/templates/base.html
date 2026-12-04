@@ -18,25 +18,40 @@
 <body class="d-flex flex-column vh-100">
 
     <!-- START HEADER -->
-    <nav class="navBarBase flex-shrink-0">
-        {% block navBar %}
-            <h1>Wannapop</h1>
-            <div>
+    <nav class="navBarBase flex-shrink-0 navbar navbar-expand-md" data-bs-theme="dark">
+    {% block navBar %}
+        <h1 class="navbar-brand">Wannapop</h1>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+        data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Obrir menú">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse my-4" id="menu">
+            <div class="navbar-nav ms-auto gap-2">
             {% if current_user.is_authenticated %}
-            {% if current_user.role.name in ['admin', 'moderator']%}
-                <a class="action btn" href="{{ url_for('admin_bp.items_list') }}">Admin</a>
-            {% endif%}
+
+                {% if current_user.role.name == 'wanner' %}
+                    <a class="action btn" href="{{ url_for('sales_bp.sales_pending') }}">Ventas</a>
+                    <a class="action btn" href="{{ url_for('purchase_bp.purchases_pending') }}">Compras</a>
+                {% endif %}
+
+                {% if current_user.role.name in ['admin', 'moderator'] %}
+                    <a class="action btn" href="{{ url_for('admin_bp.items_list') }}">Admin</a>
+                {% endif %}
+
                 <a class="action btn" href="{{ url_for('profile_bp.profile_user') }}">Perfil</a>
                 <a class="action btn" href="{{ url_for('product_bp.products_list') }}">Productos</a>
                 <a class="action btn" href="{{ url_for('user_bp.users_list') }}">Usuarios</a>
                 <a class="action btn" href="{{ url_for('auth_bp.logout') }}">Logout</a>
-            {% endif %}
-            {% if not current_user.is_authenticated %}
+
+            {% else %}
                 <a class="action btn" href="{{ url_for('auth_bp.login') }}">Login</a>
                 <a class="action btn" href="{{ url_for('auth_bp.register_create') }}">Registrarse</a>
-                {% endif %}
-                {% endblock %}
+            {% endif %}
             </div>
+        </div>
+
+    {% endblock %}
     </nav>
     <!-- END HEADER -->
     
@@ -56,9 +71,9 @@
    <!-- END CONTENT -->
 
     <footer class="footerBase flex-shrink-0">
-        Creado por Lídia Roche - Paula Ouro
+        Creado por Lídia Roche | Paula Ouro |
         {% if current_user.is_authenticated %}
-        <a class="ms-2 action btn-primary border-0 text-decoration-none" href="{{ url_for('main_bp.contact') }}">Contacto</a>
+        <a class="ms-2 action border-0 text-decoration-none link-light" href="{{ url_for('main_bp.contact') }}">Contacto</a>
         {% endif%}
     </footer>
 

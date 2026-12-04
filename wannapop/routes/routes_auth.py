@@ -14,7 +14,6 @@ from ..models.role import Role
 from ..forms.user_form import UserForm
 from ..forms.login_form import LoginForm
 from ..forms.resend_form import ResendForm
-from ..models.blocked_users import BlockedUser
 
 # Blueprint
 auth_bp = Blueprint(
@@ -93,25 +92,20 @@ def login():
             user = load_user(email)
 
             if user and check_password_hash(user.password, password):
-                bloqueado=db.session.get(BlockedUser, user.id)
-
                 if user.verified == 0:
                     
                     flash(f"Usuario no verificado. Haz click en el enlace para reenviar correo de verificación", "error")
                     return render_template('auth/login.html', form=form, no_verified=True)
                 
-                if bloqueado==None:
-                    login_user(user)
-                    HelperRole.notify_identity_changed()
-                    current_app.logger.info(f"Login de usuario {user.email}")
-                    flash(f"Bienvenid@ {current_user.name}!", "success")
-                    return redirect(url_for('main_bp.index'))
-                else:
-                    flash(f"No puedes iniciar sesión. Usuario bloqueado!", "error")
-                    return render_template('auth/login.html', form=form)
+                login_user(user)
+                HelperRole.notify_identity_changed()
+                current_app.logger.info(f"Login de usuario {user.email}")
+                flash(f"Bienvenid@ {current_user.name}!", "success")
+                return redirect(url_for('main_bp.index'))
     
             current_app.logger.warning(f"Error de login de usuario {email}")
             flash("No se ha encontrado ningún usuario con estas credenciales", "error")
+    
     return render_template('auth/login.html', form=form)
 
 @auth_bp.route('/logout')

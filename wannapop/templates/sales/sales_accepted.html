@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="main-wide">
+    <h3 class="text-center mt-4 mb-3" style="color: var(--color-primary)">Mis ventas</h3>
+    <ul class="nav nav-pills justify-content-center mb-4">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_pending' }}"
+               href="{{ url_for('sales_bp.sales_pending') }}">Pendientes</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_accepted' }}"
+               href="{{ url_for('sales_bp.sales_accepted') }}">Aceptadas</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_inactive' }}"
+            href="{{ url_for('sales_bp.sales_inactive') }}">Inactivas</a>
+        </li>
+    </ul>
+
+    {% set num_offers = offers | length %}
+    <p class="text-center text-muted mb-3">Has aceptado {{ num_offers }} {{ 'oferta' if num_offers == 1 else 'ofertas' }}</p>
+
+    {% if offers %}
+    <div class="card mb-4">
+        <ul class="list-group list-group-flush">
+            {% for offer in offers %}
+            <li class="list-group-item d-flex flex-column flex-md-row gap-3 align-items-md-center">
+
+                <div class="d-flex align-items-center gap-3 flex-shrink-0">
+                    <img src="{{ offer.product.photo }}" alt="{{ offer.product.title }}" height="50">
+                    <div class="flex-grow-1">
+                        <b>{{ offer.product.title }}</b><br>
+                        <small class="text-muted">Comprador: {{ offer.buyer.name }}</small>
+                    </div>
+                    <span class="fs-5 text-nowrap ms-auto ms-md-3">{{ offer.offer }} €</span>
+                </div>
+
+                <form class="d-flex flex-column flex-md-row gap-2 flex-grow-1 align-items-md-center"
+                      action="{{ url_for('sales_bp.sales_update', accepted_offer_id=offer.id) }}" method="POST">
+                    {{ form.csrf_token }}
+                    <textarea name="instructions" class="form-control form-control-sm" rows="2"
+                              aria-label="Instrucciones">{{ offer.accepted_offer.instructions }}</textarea>
+                    <button class="btn-primary" type="submit">Guardar</button>
+                </form>
+
+                <form action="{{ url_for('sales_bp.sales_delete', accepted_offer_id=offer.id) }}" method="POST"
+                      class="flex-shrink-0">
+                    {{ delete_form.csrf_token }}
+                    {{ delete_form.submit(class="btn btn-outline-danger btn-sm w-100", value="Declinar oferta") }}
+                </form>
+
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+        <p class="text-center">Todavía no has aceptado ninguna oferta.</p>
+    {% endif %}
+</main>
+{% endblock %}

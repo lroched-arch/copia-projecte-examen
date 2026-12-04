@@ -4,6 +4,7 @@ from ..models import db
 
 from ..models.blocked_product import BlockedProduct
 from ..models.product import Product
+from ..models.offer import Offer
 from ..forms.blocked_product_form import BlockedProductForm, UnblockedProductForm
 
 from .helper_role import HelperRole as hr
@@ -34,6 +35,16 @@ def blockProduct(product_id):
         productToBlock = db.session.get(BlockedProduct, product_id)
         if(productToBlock is not None):
             flash("Error, este producto ya está bloqueado", "error")
+
+        product = db.session.get(Product, product_id)
+
+        if product.is_sold:
+            flash("No se puede bloquear un producto vendido", "error")
+            return redirect(url_for('product_bp.products_read',id=product_id))
+        
+        if product.offers:
+            for offer in product.offers:
+                db.session.delete(offer)
 
         form = BlockedProductForm()
         if form.validate_on_submit():

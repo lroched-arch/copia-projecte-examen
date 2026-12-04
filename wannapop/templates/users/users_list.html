@@ -1,52 +1,81 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<main>
+<main class="main-wide">
 
-	<h3 class="text-center m-3"> LISTA DE USUARIOS</h3>
-	<table class="table table-hover align-middle">
-		<thead class="table-light">
-			<tr class="text-center">
-			<th>AVATAR</th>
-			<th>NOMBRE</th>
-			<th>EMAIL</th>
-			<th>FECHA DE ALTA</th>
-			<th>ROL</th>
-			<th>TIPO</th>
-			<th class="w-100"></th>
-		</tr>
-		</thead>
-		
-				{% for user in users %}
-					{% if not user.blocked or current_user.role.name in ['admin', 'moderator'] %}
-					<tr class="{% if user.blocked %}table-danger{% endif %}">
-						<td class="p-2">
-							{% if user.avatar and user.avatar.startswith('http') %}
-								<img class="avatar-list" src="{{ user.avatar }}" alt="Avatar de {{ user.name }}">
-							{% elif user.avatar %}
-								<img class="avatar-list" src="{{ url_for('static', filename=user.avatar) }}" alt="Avatar de {{ user.name }}">
-							{% else %}
-								<img class="avatar-list" src="{{ url_for('static', filename='uploads/avatar_per_defecte.png') }}" alt="Avatar de {{ user.name }}">
-							{% endif %}
-						</td>
-						<td>{{ user.name }}</td>
-						<td>{{ user.email }}</td>
-						<td>{{ user.created.strftime('%d/%m/%Y') }}</td>
-						<td>{{ user.role.name }}</td>
-						{% if user.type==None %}
-						<td> </td>
-						{% else %}
-						<td>{{ user.type }}</td>
-						{% endif %}
-						<td><a class="text-decoration-none text-black" href="{{ url_for('user_bp.users_read', id=user.id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
-					</tr>
-					{% endif %}
-				{% endfor %}
+    <h3 class="text-center m-3"> LISTA DE USUARIOS</h3>
+    <form class="my-4 d-flex justify-content-center align-items-center" action="{{ url_for('user_bp.users_list') }}" method='GET'>
+        <label for="search" class="visually-hidden">Buscador</label>
+        <input class="rounded mx-2 px-2" id="search" placeholder="Busca por nombre o email" name="search" value="{{ request.args.get('search', '') }}">
+        <button class="btn-primary" type="submit">Buscar</button>
+    </form>
 
-	</table>
-	<div class=" justify-content-center text-center p-2">
-	<a class="mt2 btn-primary text-decoration-none" href="{{ url_for('user_bp.users_create') }}">Crear un nuevo usuario</a>
-	</div>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-3">
+        {% for user in users %}
+            {% if not user.blocked or current_user.role.name in ['admin', 'moderator'] %}
+            <div class="col">
+                <div class="card h-100 {% if user.blocked %}bg-danger-subtle{% endif %}">
+                    <div class="card-body small">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            {% if user.avatar and user.avatar.startswith('http') %}
+                                <img class="avatar-list" src="{{ user.avatar }}" alt="Avatar de {{ user.name }}">
+                            {% elif user.avatar %}
+                                <img class="avatar-list" src="{{ url_for('static', filename=user.avatar) }}" alt="Avatar de {{ user.name }}">
+                            {% else %}
+                                <img class="avatar-list" src="{{ url_for('static', filename='uploads/avatar_per_defecte.png') }}" alt="Avatar de {{ user.name }}">
+                            {% endif %}
+                            <div class="flex-grow-1"><div class="text-muted">NOMBRE</div><b>{{ user.name }}</b></div>
+                            <a class="text-decoration-none text-black" href="{{ url_for('user_bp.users_read', id=user.id) }}"><img width="24" src="../../static/img/ojo.png"></a>
+                        </div>
+                        <div class="row row-cols-2 g-2">
+                            <div class="col-12 text-break"><div class="text-muted">EMAIL</div>{{ user.email }}</div>
+                            <div><div class="text-muted">FECHA DE ALTA</div>{{ user.created.strftime('%d/%m/%Y') }}</div>
+                            <div><div class="text-muted">ROL</div>{{ user.role.name }}</div>
+                            <div><div class="text-muted">TIPO</div>{% if user.type==None %} {% else %}{{ user.type }}{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body small text-muted">
+                        <div class="mb-3">AVATAR · NOMBRE</div>
+                        <div class="row row-cols-2 g-2">
+                            <div class="col-12">EMAIL</div>
+                            <div>FECHA DE ALTA</div>
+                            <div>ROL</div>
+                            <div>TIPO</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex my-3">
+    {% if pagination.has_prev %}
+        <a class="btn-primary text-decoration-none"
+           href="{{ url_for('user_bp.users_list', page=pagination.prev_num, search=request.args.get('search')) }}">
+            Anterior
+        </a>
+    {% endif %}
+
+    {% if pagination.pages > 1 %}
+        <span class="mx-auto align-self-center">Página {{ pagination.page }} de {{ pagination.pages }}</span>
+    {% endif %}
+
+    {% if pagination.has_next %}
+        <a class="btn-primary text-decoration-none ms-auto"
+           href="{{ url_for('user_bp.users_list', page=pagination.next_num, search=request.args.get('search')) }}">
+            Siguiente
+        </a>
+    {% endif %}
+    </div>
+    <div class=" justify-content-center text-center p-2">
+    <a class="mt-2 btn-primary text-decoration-none" href="{{ url_for('user_bp.users_create') }}">Crear un nuevo usuario</a>
+    </div>
 </main>
 
 {% endblock %}

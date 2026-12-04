@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="main-wide">
+    <h3 class="text-center mt-4 mb-3" style="color: var(--color-primary)">Mis ventas</h3>
+    <ul class="nav nav-pills justify-content-center mb-4">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_pending' }}"
+            href="{{ url_for('sales_bp.sales_pending') }}">Pendientes</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_accepted' }}"
+            href="{{ url_for('sales_bp.sales_accepted') }}">Aceptadas</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == 'sales_bp.sales_inactive' }}"
+            href="{{ url_for('sales_bp.sales_inactive') }}">Inactivas</a>
+        </li>
+    </ul>
+
+    {% for caja in offers | groupby('product_id') %}
+        {% set product = caja.list[0].product %}
+        {% set num_offers = caja.list | length %}
+
+        <div class="card mb-4">
+            <div class="card-header d-flex flex-wrap align-items-center gap-3">
+                <img src="{{ product.photo }}" alt="{{ product.title }}" height="50">
+                <b>{{ product.title }}</b>
+                <span class="text-muted">{{ num_offers }} {{ 'oferta recibida' if num_offers == 1 else 'ofertas recibidas' }}</span>
+                <span class="ms-md-auto">Precio: {{ product.price }} €</span>
+            </div>
+
+            <ul class="list-group list-group-flush">
+                {% for offer in caja.list %}
+                <li class="list-group-item d-flex flex-column flex-md-row gap-3 align-items-md-center">
+
+                    <div class="d-flex justify-content-between flex-md-column flex-shrink-0">
+                        <div>
+                            <b>{{ offer.buyer.name }}</b><br>
+                            <small class="text-muted">{{ offer.created.strftime('%d/%m/%Y') }}</small>
+                        </div>
+                        <span class="fs-5 text-nowrap">{{ offer.offer }} €</span>
+                    </div>
+
+                    <form class="d-flex flex-column flex-md-row gap-2 flex-grow-1 align-items-md-center"
+                          action="{{ url_for('sales_bp.sales_accept', offer_id=offer.id) }}" method="POST">
+                        {{ form.csrf_token }}
+                        {{ form.instructions(class="form-control form-control-sm", rows="2",
+                                            placeholder="Dónde y cuándo quedáis") }}
+                        {{ form.submit(class="btn-primary", value="Aceptar") }}
+                    </form>
+
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <p class="text-center">No tienes ofertas pendientes.</p>
+    {% endfor %}
+</main>
+{% endblock %}

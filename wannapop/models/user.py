@@ -22,5 +22,7 @@ class User(UserMixin, db.Model):
 
     blockedProducts = db.relationship("BlockedProduct", back_populates="moderator", uselist=True)
 
+    offers = db.relationship("Offer", back_populates="buyer", uselist=True)
+    
     def get_id(self):
         return self.email

@@ -1,0 +1,55 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - .env
+    environment:
+      MAIL_SMTP_SERVER: mailpit
+      MAIL_SMTP_PORT: 1025
+      #SQLALCHEMY_DATABASE_URI: mysql+pymysql://my_app:my_app_pass@dbMySql:3306/my_app
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://my_app:my_app_pass@dbPostgres:5432/my_app
+    volumes:
+      - .:/app
+    command: flask run --host=0.0.0.0 --port=5000 --debug
+    depends_on:
+      #- dbMySql
+      - dbPostgres
+      - mailpit
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"  # Web Inbox UI
+      - "127.0.0.1:1025:1025"  # SMTP Port
+  dbPostgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: my_app
+      POSTGRES_USER: my_app
+      POSTGRES_PASSWORD: my_app_pass
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+
+  dbMySql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+      MYSQL_DATABASE: my_app
+      MYSQL_USER: my_app
+      MYSQL_PASSWORD: my_app_pass
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+
+volumes:
+  postgres_data:
+  mysql_data:

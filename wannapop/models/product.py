@@ -18,3 +18,12 @@ class Product(db.Model):
     category = db.relationship("Category", back_populates="products", uselist = False)
 
     blockedProduct = db.relationship("BlockedProduct", backref="product", uselist=False)
+    
+    offers = db.relationship("Offer", back_populates="product", uselist=True )
+    
+    @property
+    def is_sold(self):
+        for offer in self.offers:          
+            if offer.accepted_offer:       
+                return True                
+        return False                       

@@ -40,6 +40,10 @@ def blocked_user(user_id):
 
         try:
             db.session.add(blocked)
+            #si l'usuari té productes sense oferta acceptada, s'esborren
+            for oferta in user.offers:
+                if oferta.accepted_offer==None:
+                    db.session.delete(oferta)
             db.session.commit()
             flash(f"{user.name} ha sido bloqueado", "success")
         except IntegrityError:

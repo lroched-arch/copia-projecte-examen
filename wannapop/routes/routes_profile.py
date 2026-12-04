@@ -2,6 +2,8 @@ from flask import Blueprint, redirect, url_for, render_template, flash, request,
 from flask_login import current_user, login_required
 from ..models.product import Product
 from ..models.user import User
+from ..models.offer import Offer
+from ..models.accepted_offer import AcceptedOffer
 from ..models.blocked_product import BlockedProduct
 from ..models import db
 from ..forms.user_form import ProfileUpdate
@@ -24,8 +26,22 @@ profile_bp = Blueprint(
 @hr.require_view_permission.require(http_exception=403)
 def profile_user():
     products=db.session.query(Product).all()
+    total_sales=db.session.execute(db.select(db.func.sum(Offer.offer)).join(Offer.product).where(Product.seller_id==current_user.id, Offer.accepted_offer != None)).scalar_one_or_none()
+    total_purchases=db.session.execute(db.select(db.func.sum(Offer.offer)).where(Offer.buyer_id==current_user.id, Offer.accepted_offer != None)).scalar_one_or_none()
+
+    if total_sales == None:
+        total_sales = 0
+    else:
+        total_sales = total_sales
+
+    if total_purchases == None:
+        total_purchases = 0
+    else:
+        total_purchases = total_sales
+    
+    balance = total_sales - total_purchases
     form=ProfileUpdate()
-   
+
     if request.method == 'POST':
         if form.validate_on_submit():
             canvis = False
@@ -77,5 +93,4 @@ def profile_user():
                     flash(f"No se ha podido actualizar el perfil", "error")
 
         flash(f"No hay cambios", "error")                    
-    return render_template('profile/profile.html', products=products, form=form)
-
+    return render_template('profile/profile.html', products=products, form=form, total_sales=total_sales, total_purchases=total_purchases, balance=balance)
