@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="mt-5 col">
+	<h3 class="pb-4 row justify-content-center">Página de registro</h3>
+
+      
+         <form action='/register' method="POST" enctype="multipart/form-data">
+            {{ form.csrf_token }}
+
+            <p class="row">{{ form.name.label(class="p-0") }} {{ form.name() }}</p>
+            {% for (error) in form.name.errors %}
+               <span class="error">{{ error }}</span>
+            {% endfor %}
+
+            <p class="row">{{ form.email.label(class="p-0") }} {{ form.email() }}</p>
+            {% for (error) in form.email.errors %}
+               <span class="error">{{ error }}</span>
+            {% endfor %}
+
+            <p class="row">{{ form.password.label(class="p-0") }} {{ form.password() }}</p>
+            {% for (error) in form.password.errors %}
+               <span class="error">{{ error }}</span>
+            {% endfor %}
+            <p class="row">{{ form.password2.label(class="p-0") }} {{ form.password2() }}</p>
+            {% for (error) in form.password2.errors %}
+               <span class="error">{{ error }}</span>
+            {% endfor %}
+            <p class="row">{{ form.avatar.label(class="p-0 mb-2") }} {{ form.avatar(class="form-control") }}</p>
+            {% for (error) in form.avatar.errors %}
+               <span class="error">{{ error }}</span>
+            {% endfor %}
+            <p class="text-center">{{ form.submit(class="mt2 btn-primary", value="REGISTRAR") }}</p>
+         </form>
+      <a class="btn btn-link text-muted" href="{{ url_for('main_bp.index') }}">← Volver a la página de inicio</a>
+</main>
+
+{% endblock %}

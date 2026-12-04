@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main>
+	<h3 class="text-center m-3"> LISTA DE PRODUCTOS</h3>
+	<table class="table table-hover align-middle">
+		<thead class="table-light">
+			<tr class="text-center">
+				<th>NOMBRE</th>
+				<th>FOTOGRAFÍA</th>
+				<th>PRECIO</th>
+				<th>FECHA PUBLICACIÓN</th>
+				<th>CATEGORÍA</th>
+				<th>ESTADO</th>
+				<th>VENDEDOR</th>
+				<th class="w-100"></th>
+			</tr>
+		</thead>
+
+		{% for (product) in products %}
+		{% if not product.blockedProduct or current_user.role.name in ['admin', 'moderator'] %}
+		<tr class=" {{'table-danger' if product.blockedProduct }} ">
+			<td>{{ product.title }}</td>
+			<td><img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" height="60"></td>
+			<td>{{ product.price }}€</td>
+			<td>{{ product.created }}</td>
+			<td>{{ product.category.name }}</td>
+			<td>{{ product.status}}</td>
+			<td>{{ product.seller.name }}</td>
+			<td><a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
+		</tr>
+		{%endif%}
+		{% endfor %}
+	</table>
+	
+	{% if current_user.role.name == 'wanner' %}
+	<div class=" justify-content-center text-center p-2">
+		<a class="mt2 btn-primary text-decoration-none" href="{{ url_for('product_bp.products_create') }}">Crear un nuevo producto</a>
+	</div>
+	{%endif%}
+</main>
+{% endblock %}

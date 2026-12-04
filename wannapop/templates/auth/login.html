@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="mt-5 col">
+	<h3 class="pb-4 row justify-content-center">Iniciar sesión</h3>
+   <form action="{{ url_for('auth_bp.login') }}" method="POST">
+      {{ form.csrf_token }}
+      
+      <p class="row">{{ form.email.label(class_="p-0") }} {{ form.email() }}</p>
+      {% for (error) in form.email.errors %}
+         <span class="error">{{ error }}</span>
+      {% endfor %}
+      
+      <p class="row">{{ form.password.label(class_="p-0") }} {{ form.password() }}</p>
+      {% for (error) in form.password.errors %}
+         <span class="error">{{ error }}</span>
+      {% endfor %}
+
+      <p class="text-center">{{ form.submit(class="mt-2 btn-primary", value="LOGIN") }}</p>
+   </form>
+
+   {% if no_verified %}
+    <p class="text-center mt-3">
+        ¿No te ha llegado el correo?
+        <a href="{{ url_for('auth_bp.resend') }}">Reenviar enlace de verificación</a>
+    </p>
+   {% endif %}
+   
+   <a class="btn btn-link text-muted" href="{{ url_for('main_bp.index') }}">← Volver a la página de inicio</a>
+</main>
+{% endblock %}

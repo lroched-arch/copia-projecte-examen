@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<main>
+   <div class="d-flex flex-column text-center mb-4">
+      <h3 class="mb-1 mt-5">{{ product.title }}</h3>
+      
+      <h5 class="mb-4">Fotografía del producto:</h5>
+      {% if product.photo %}
+      <img class="imgProductPhoto shadow-sm mb-3" src="{{ product.photo }}"
+      alt="Fotografía producto {{ product.title }}" width="500">
+      {% else %}
+      * Este producto no tiene fotografía *
+      {% endif %}
+      
+      <span class="badge w-25 align-self-center rounded-pill bg-secondary">{{ product.category.name }}</span>
+      
+      {% if product.blockedProduct %}
+      <span class="badge w-25 align-self-center rounded-pill bg-danger mt-2">BLOQUEADO</span>
+      {%endif%}
+   </div>
+
+   <div class="card shadow-sm mb-4 {{'border border-danger border-2' if product.blockedProduct }}">
+      <ul class="list-group list-group-flush">
+         <li class="list-group-item">
+            <span class="text-muted d-block">Descripción</span>
+            <span>{{ product.description }}</span>
+         </li>
+         <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Precio</span>
+            <span>{{ product.price }}€</span>
+         </li>
+            <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Fecha publicación</span>
+            <span>{{ product.created.strftime('%d/%m/%Y') }}</span>
+         </li>
+            <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Vendedor</span>
+            <span>{{ product.seller.name }}</span>
+         </li>
+         </li>
+            <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Estado</span>
+            <span>{{ product.status }}</span>
+         </li>
+      </ul>
+   </div>
+
+   {% if current_user.role.name == 'admin' or current_user.role.name == 'moderator' %}
+      
+      {% if bloqueado == none %}
+      <div class="card shadow-sm">
+         <div class="card-header fw-semibold">
+            Bloquear producto</div>
+         <div class="card-body">
+            <form action="{{ url_for('blocked_product_bp.blockProduct', product_id=product.id) }}" method="POST">
+               {{ blockForm.csrf_token }}
+
+               {{ blockForm.reason(class_="form-control mb-2", placeholder="Motivo del bloqueo") }}
+               {% for error in blockForm.reason.errors %}
+               <span class="error">{{ error }}</span>
+               {% endfor %}
+
+               {{ blockForm.submit(value="Bloquear", class_="btn btn-danger mt-2") }}
+            </form>
+         </div>
+      </div>
+
+      {%else %}
+
+      <div class="card shadow-sm border-danger">
+         <div class="card-header bg-danger-subtle text-danger fw-semibold">
+            🚫 Producto bloqueado</div>
+         <div class="card-body">
+            <p class="text-muted small mb-1">Motivo</p>
+            <p class="mb-3">{{ bloqueado.reason }}</p>
+            <form action="{{ url_for('blocked_product_bp.unblockProduct', product_id=product.id) }}" method="POST">
+               {{ unblockForm.csrf_token }}
+               {{ unblockForm.submit(value="Desbloquear", class_="btn btn-danger mt-2") }}
+            </form>
+         </div>
+      </div>
+      {%endif%}
+   {%endif%}
+
+   {% if product.seller_id == current_user.id %}
+   <div class="d-flex justify-content-center gap-2 mt-4">
+      <a class="btn btn-primary" href="{{ url_for('product_bp.products_update', id=product.id) }}">Modificar</a>
+      <a class="btn btn-outline-danger" href="{{ url_for('product_bp.products_delete', id=product.id) }}">Borrar</a>
+   </div>
+   {%endif%}
+   
+   <div class="text-center mt-3">
+      <a class="btn btn-link text-muted" href="{{ url_for('product_bp.products_list') }}">← Volver a la lista de productos</a>
+   </div>
+</main>
+{% endblock %}

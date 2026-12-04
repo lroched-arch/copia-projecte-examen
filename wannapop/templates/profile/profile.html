@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main>
+    {% if current_user.avatar and current_user.avatar.startswith('http') %}
+    {% set avatar_src = current_user.avatar %}
+    {% elif current_user.avatar %}
+        {% set avatar_src = url_for('static', filename=current_user.avatar) %}
+    {% else %}
+        {% set avatar_src = url_for('static', filename='uploads/avatar_per_defecte.png') %}
+    {% endif %}
+
+    <div class="text-center mb-4">
+        <form class="m-2" action="/profile" method="POST" enctype="multipart/form-data">
+            {{ form.csrf_token }}
+            <img class="rounded-circle shadow-sm mb-3 object-fit-cover" width="120" height="120"
+                src="{{ avatar_src }}" alt="Avatar de {{ current_user.name }}"> 
+                <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#editarAvatar">
+                    <img src="{{ url_for('static', filename='img/lapiz.png') }}" width="22" alt="Editar avatar">
+                </button> 
+            </img>
+
+            <div class="collapse" id="editarAvatar">
+                {{ form.avatar() }}
+                <p class="text-center">{{ form.submit(class="m-2 btn-primary", value="Confirmar cambios") }}</p>
+            </div>
+
+            <h3 class="mb-1">{{ current_user.name }}
+                <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#editarNombre">
+                    <img src="{{ url_for('static', filename='img/lapiz.png') }}" width="22" alt="Editar nombre">
+                </button> 
+            </h3> 
+            
+            <div class="collapse" id="editarNombre">
+                {{ form.name() }}
+                <p class="text-center">{{ form.submit(class="m-2 btn-primary", value="Confirmar cambios") }}</p>
+            </div>
+
+            <span class="badge rounded-pill bg-secondary">{{ current_user.role.name }}</span>
+            
+            {% if current_user.type != None %}
+                <span class=" bg-white badge rounded-pill bg-secondary text-black ">{{ current_user.type }}
+                    <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#editarType">
+                        <img src="{{ url_for('static', filename='img/lapiz.png') }}" width="22" alt="Editar tipo de usuario">
+                    </button>
+                </span>
+            {% endif %}
+
+            <div class="collapse" id="editarType">
+                {{ form.type() }}
+                <p class="text-center">{{ form.submit(class="m-2 btn-primary", value="Confirmar cambios") }}</p>
+            </div>            
+
+            <h5 class="mb-1">{{ current_user.email }}
+                <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#editarEmail">
+                    <img src="{{ url_for('static', filename='img/lapiz.png') }}" width="22" alt="Editar email">
+                </button>
+            </h5>
+
+            <div class="collapse" id="editarEmail">
+                {{ form.email() }}
+                <p class="text-center">{{ form.submit(class="m-2 btn-primary", value="Confirmar cambios (se cerrará la sesión actual)") }}</p>
+            </div>
+        </form>
+    </div>
+
+    {% if current_user.role.name=="wanner"%}
+    <h3 class="text-center m-3">LISTA DE PRODUCTOS</h3>
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+			<tr class="text-center">
+				<th>NOMBRE</th>
+				<th>FOTOGRAFÍA</th>
+				<th>PRECIO</th>
+				<th>FECHA PUBLICACIÓN</th>
+				<th>CATEGORÍA</th>
+                <th>ESTADO</th>
+                <th class="w-100"></th>
+			</tr>
+		</thead>
+        {% for (product) in products %}
+        {% if current_user.id==product.seller_id%}
+        <tr class="{% if product.blockedProduct %}table-danger{% endif %}">
+			<td>{{ product.title }}</td>
+			<td>
+				<img src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" height="60">
+			</td>
+			<td href="{{ url_for('product_bp.products_read', id=product.id) }}">{{ product.price }}€</td>
+			<td>{{ product.created }}</td>
+			<td>{{ product.category.name }}</td>
+            <td>{{ product.status }}</td>
+            <td><a class="text-decoration-none text-black" href="{{ url_for('product_bp.products_read', id=product.id) }}"><img width="24" src="../../static/img/ojo.png"></a></td>
+		</tr>
+        {% endif %}
+        {% endfor%}
+    </table>
+    {% endif %}
+</main>
+{% endblock %}

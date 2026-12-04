@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="mt-3">
+   <h3>BORRAR PERFIL </h3>
+            <ul>
+                {% if user.avatar and user.avatar.startswith('http')%}
+					<img class="avatar-list" src="{{user.avatar}}" alt="Avatar de {{ user.name }}">
+				{% elif user.avatar %}
+					<img class="avatar-list" src="{{ url_for('static', filename=user.avatar) }}" alt="Avatar de {{ user.name }}">
+					
+				{% else%}
+					<img class="avatar-list" src="{{ url_for('static', filename='uploads/avatar_per_defecte.png') }}" alt="Avatar de {{ user.name }}">
+
+				{% endif %}
+                <li><strong>Nombre:</strong> {{ user.name }}</li>
+                <li><strong>Correo:</strong> {{ user.email }}</li>
+            </ul>
+            <p>¿Seguro que quieres borrar este usuario? <P>Esta acción no se puede deshacer</p></p>
+            <form action="{{ url_for('user_bp.users_delete', id=user.id) }}" method="POST">
+                {{ form.csrf_token }}
+                <div class="acciones">
+                    <p class="action btn">{{ form.submit(value="Eliminar", class_="btn btn-danger mt-2") }}</p>
+                
+                </div>
+            </form>
+            <form action="{{ url_for('user_bp.users_list') }}" method="get">
+                {{ form.csrf_token }}
+                <div class="acciones">
+                    <p class="action btn">{{ form.submit(value="Cancelar", class_="btn btn-secondary mt-2") }}</p>
+                
+                </div>
+            </form>
+</main>
+{% endblock %}
+
+            

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main class="mt-3">
+   <h3>Nuevo producto</h3>
+   <form action="{{ url_for('product_bp.products_create') }}" method="POST" enctype="multipart/form-data">
+      {{ form.csrf_token }}
+      
+      <p>{{ form.title.label }}: {{ form.title() }}</p>
+      {% for (error) in form.title.errors %}
+         <span class="error">{{ error }}</span>
+      {% endfor %}
+      
+      <p>{{ form.description.label }}: {{ form.description() }}</p>
+      {% for (error) in form.description.errors %}
+         <span class="error">{{ error }}</span>
+      {% endfor %}
+      
+      <p>{{ form.photo.label }}: {{ form.photo() }}</p>
+      {% for (error) in form.photo.errors %}
+      <span class="error">{{ error }}</span>
+      {% endfor %}
+      
+      <p>{{ form.price.label }}: {{ form.price() }} €</p>
+      {% for (error) in form.price.errors %}
+         <span class="error">{{ error }}</span>
+      {% endfor %}
+
+      <p>{{ form.status.label }}: {{ form.status() }}</p>
+         
+
+      <p>{{ form.category_id.label }}: {{ form.category_id() }}</p>
+
+      <p class="text-center mt-3">{{ form.submit(value="Crear", class_="btn btn-primary") }}</p>
+   </form>
+   <a class="btn btn-link text-muted" href="{{ url_for('product_bp.products_list') }}">← Volver a la lista de productos</a>
+</main>
+{% endblock %}

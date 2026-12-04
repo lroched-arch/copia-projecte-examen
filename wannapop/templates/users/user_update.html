@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main>
+    <h3 class="pb-4 row justify-content-center">ACTUALIZAR DATOS DEL PERFIL {{ user_name }}</h3>
+
+        <form action="/users/update/{{ user.id }}" method="POST" enctype="multipart/form-data">
+            {{ form.csrf_token }}
+                <p class="row">{{ form.name.label(class="p-0") }} {{ form.name() }}</p>
+                {% for (error) in form.name.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+                <p class="row">{{ form.email.label(class="p-0") }} {{ form.email() }}</p>
+                {% for (error) in form.email.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+                <p class="row">{{ form.avatar.label(class="p-0") }} {{ form.avatar(class="form-control") }}</p>
+                {% for (error) in form.avatar.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+                {% if user.role_id!=1 %}
+                <p class="row">{{ form.role_id.label(class="p-0 mb-0") }} {{ form.role_id(class_="form-control w-auto") }}</p>
+                {% for (error) in form.role_id.errors %}
+                <span class="error">{{ error }}</span>
+                {% endfor %}
+                {%endif%}
+
+                {% if user.role_id==1 %}
+                <p class="row">{{ form.type.label(class="p-0 mb-0") }} {{ form.type(class_="form-control w-auto") }}</p>
+                {% for (error) in form.type.errors %}
+                
+                <span class="error">{{ error }}</span>
+                {% endfor %}
+                {% endif%}
+
+                <p class="text-center">{{ form.submit(class="mt2 btn-primary", value="MODIFICAR") }}</p>
+                
+        </form>
+
+        <div class="text-center mt-3">
+            <a class="btn btn-link text-muted" href="{{url_for('user_bp.users_list')}}">← Volver a la lista de usuarios</a>
+        </div>
+    </main>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main>
+   <p>Quieres borrar este producto?</p>
+   
+   <div class="d-flex g-4">
+      <form action="{{ url_for('product_bp.products_delete', id=product.id) }}" method="POST">{{ form.csrf_token }}
+         <button class="btn">{{ form.submit(value="Eliminar", class_="btn btn-danger mt-2") }}</button>
+      </form>
+      
+      <form action="{{ url_for('product_bp.products_list') }}" method="GET">{{ form.csrf_token }}
+         <button class="btn">{{ form.submit(value="Cancelar", class_="btn btn-secondary mt-2") }}</button>
+      </form>
+   </div>
+   
+   <ul class="mt-4">
+      <h3>Producto: {{ product.title }}</h3>
+      <li>Descripción: {{ product.description }}</li>
+      <li>Precio: {{ product.price }}€</li>
+      <li>Categoría: {{ product.category.name }} </li>
+      <li>Fotografía del producto:</li>
+      {% if product.photo %}
+      <img class="imgProductPhoto" src="{{ product.photo }}" alt="Fotografía producto {{ product.title }}" width="500">
+      {% else %}
+      * Este producto no tiene fotografía *
+      {% endif %}
+      <li>Fecha publicación: {{ product.created }} </li>
+   </ul>
+   <a class="btn btn-link text-muted" href="{{ url_for('product_bp.products_list') }}">← Volver a la lista de productos</a>
+</main>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main>
+
+    {% if user.avatar and user.avatar.startswith('http') %}
+    {% set avatar_src = user.avatar %}
+    {% elif user.avatar %}
+        {% set avatar_src = url_for('static', filename=user.avatar) %}
+    {% else %}
+        {% set avatar_src = url_for('static', filename='uploads/avatar_per_defecte.png') %}
+    {% endif %}
+
+        <div class="text-center mb-4">
+            <img class="rounded-circle shadow-sm mb-3 object-fit-cover" width="120" height="120"
+                src="{{ avatar_src }}" alt="Avatar de {{ user.name }}">
+            <h3 class="mb-1">{{ user.name }}</h3>
+            <span class="badge rounded-pill bg-secondary">{{ user.role.name }}</span>
+        </div>
+        
+        <div class="card shadow-sm mb-4">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Email</span>
+                    <span>{{ user.email }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Fecha de alta</span>
+                    <span>{{ user.created.strftime('%d/%m/%Y') }}</span>
+                </li>
+                {% if user.type %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Tipo de usuario</span>
+                    <span>{{ user.type }}</span>
+                </li>
+                {%endif%}
+            </ul>
+        </div>
+
+        {% if current_user.role.name=="admin" or current_user.role.name=="moderator" %}
+            {% if bloqueado==none %}
+
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">
+                    Bloquear usuario</div>
+                <div class="card-body">
+                    <form action="{{ url_for('blocked_user_bp.blocked_user', user_id=user.id) }}" method="POST">
+                        {{ form_blocked.csrf_token }}
+                        {{ form_blocked.reason(class_="form-control mb-2", placeholder="Motivo del bloqueo") }}
+                        {% for error in form_blocked.reason.errors %}
+                            <span class="error">{{ error }}</span>
+                        {% endfor %}
+                        {{ form_blocked.submit(value="Bloquear", class_="btn btn-danger mt-2") }}
+                    </form>
+                </div>
+            </div>
+
+            {%else %}
+        <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger-subtle text-danger fw-semibold">
+                    🚫 Usuario bloqueado</div>
+                <div class="card-body">
+                    <p class="text-muted small mb-1">Motivo</p>
+                    <p class="mb-3">{{ bloqueado.reason }}</p>
+                    <form action="{{ url_for('blocked_user_bp.unblocked_user', user_id=user.id) }}" method="POST">
+                        {{ form_unblocked.csrf_token }}
+                        {{ form_unblocked.submit(value="Desbloquear", class_="btn btn-danger mt-2") }}
+                    </form>
+                </div>
+            </div>
+            {%endif%}
+        {%endif%}
+        {% if current_user.role.name=="admin" and user.role.name!="admin" %}
+
+            <div class="d-flex justify-content-center gap-2 mt-4">
+                <a class="btn btn-primary" href="{{url_for('user_bp.users_update', id=user.id)}}">Modificar</a>
+                <a class="btn btn-outline-danger" href="{{url_for('user_bp.users_delete', id=user.id)}}">Borrar</a>
+            </div>
+        {%endif%}
+        
+        
+        <div class="text-center mt-3">
+            <a class="btn btn-link text-muted" href="{{url_for('user_bp.users_list')}}">← Volver a la lista de usuarios</a>
+        </div>
+</main>
+{% endblock %}
+            
+        
