@@ -1,0 +1,219 @@
+# Roles con Flask-Principal · checklist para el examen
+
+## 0. La idea (el festival de las pulseras)
+
+| Concepto | En el festival | En el código |
+|---|---|---|
+| **Identity** | la persona que entra | el usuario conectado |
+| **Need** | una **pulsera** («admin», «puede editar»…) | `RoleNeed(...)` / `ActionNeed(...)` |
+| **Permission** | el **guardia** de una puerta, que pide una pulsera | `Permission(need)` → decorador de la ruta |
+| `on_identity_loaded` | quien **pone las pulseras** a cada uno | mira el rol del usuario y hace `identity.provides.add(...)` |
+| `notify_identity_changed()` | avisar en la entrada: «ha llegado alguien nuevo» | se llama después de `login_user` y de `logout_user` |
+
+**El flujo:**
+
+```
+login_user(user)
+   → HelperRole.notify_identity_changed()        «ha cambiado el usuario»
+      → on_identity_loaded(...)                  pone las pulseras según el rol
+         → ruta con @hr.require_admin_role...    el guardia comprueba la pulsera
+            → la tiene: entra  /  no la tiene: 403
+```
+
+> Flask-Login (sesión) y Flask-Principal (permisos) son **dos librerías diferentes**.
+> Si no se las «presenta» con `notify_identity_changed()`, Principal cree que eres anónimo → **siempre 403**.
+
+---
+
+## 1. Antes de empezar: ¿cómo es el rol en ESTA app?
+
+Mira `models.py`, tabla de usuarios. Hay dos casos posibles:
+
+| Caso | En el modelo | Cómo se compara |
+|---|---|---|
+| **A. El rol es un texto** (práctica de carreras) | `role = db.Column(db.String)` | `current_user.role == Role.admin` |
+| **B. El rol es otra tabla** (Wannapop) | `role_id` + `role = db.relationship("Role")` | `current_user.role.name == Role.admin` |
+
+⚠️ Si te equivocas de caso → `AttributeError: 'str' object has no attribute 'name'`.
+
+Apunta también **qué roles existen** y cómo se escriben en la BD (`"admin"`, `"user"`, `"wanner"`…).
+
+---
+
+## 2. Qué cambiar en cada archivo
+
+### ☐ `requirements.txt`
+
+```
+flask-principal
+```
+
+```bash
+pip install flask-principal
+```
+
+---
+
+### ☐ `helper_role.py` (normalmente al lado de `models.py`)
+
+**a) La lista de roles** → los mismos textos que en la BD
+
+```python
+class Role(str, Enum):
+    admin = "admin"
+    user = "user"
+```
+
+**b) Pulseras y guardias de cada rol** (dentro de `class HelperRole`) → uno de cada por rol
+
+```python
+    admin_role_need = RoleNeed(Role.admin)
+    user_role_need = RoleNeed(Role.user)
+
+    require_admin_role = Permission(admin_role_need)
+    require_user_role = Permission(user_role_need)
+```
+
+> Si borras un rol del `Role` y aquí sigue `Role.moderator` → `AttributeError: moderator` y la app no arranca.
+
+**c) `on_identity_loaded`** → un bloque por rol, comparando como toque (caso A o B)
+
+```python
+@identity_loaded.connect
+def on_identity_loaded(sender, identity):
+    identity.user = current_user
+    if hasattr(current_user, 'role'):               # hay usuario conectado
+        if current_user.role == Role.admin:          # caso A (caso B: .role.name)
+            identity.provides.add(HelperRole.admin_role_need)
+            identity.provides.add(HelperRole.view_action_need)
+            identity.provides.add(HelperRole.edit_action_need)
+
+        elif current_user.role == Role.user:
+            identity.provides.add(HelperRole.user_role_need)
+            identity.provides.add(HelperRole.view_action_need)
+
+        else:
+            current_app.logger.debug("Unknown role")
+```
+
+---
+
+### ☐ `__init__.py` → activar Principal en `create_app`
+
+```python
+from flask_principal import Principal
+
+principal = Principal()
+
+def create_app():
+    ...
+    principal.init_app(app)
+```
+
+(Copia la forma exacta que tengáis en Wannapop.)
+
+---
+
+### ☐ `routes_auth.py` → avisar en el login y el logout
+
+```python
+from ..helper_role import HelperRole
+```
+
+```python
+login_user(user)
+HelperRole.notify_identity_changed()      # ← después de login_user
+```
+
+```python
+logout_user()
+HelperRole.notify_identity_changed()      # ← después de logout_user
+```
+
+⚠️ Después de añadirlo: **sal y vuelve a entrar** (la sesión vieja no tiene pulseras).
+
+---
+
+### ☐ Archivos de rutas que protegen → import + decorador
+
+```python
+from ..helper_role import HelperRole as hr
+```
+
+```python
+@corredor_bp.route('/corredores/update/<int:id>', methods=['GET', 'POST'])
+@login_required
+@hr.require_admin_role.require(http_exception=403)
+def corredor_update(id):
+    ...
+```
+
+Orden de los decoradores: **`@route` → `@login_required` → rol**.
+
+---
+
+### ☐ Templates → enseñar botones solo a quien puede
+
+```html
+{% if current_user.is_authenticated and current_user.role == "admin" %}
+    <a href="{{ url_for('corredor_bp.corredor_update', id=corredor.id) }}">Editar</a>
+{% endif %}
+```
+
+(Caso B: `current_user.role.name == "admin"`)
+
+> Ocultar el botón **no protege** la ruta: alguien puede escribir la URL a mano.
+> La protección de verdad es el **decorador** de la ruta.
+
+---
+
+## 3. Los puntos de los imports
+
+```
+app_carreras/
+├── helper_role.py
+├── models.py
+└── routes/
+    └── routes_auth.py      ← estás aquí
+```
+
+| Import | Busca en |
+|---|---|
+| `from helper_role import ...` | la raíz del proyecto → ❌ `ModuleNotFoundError` |
+| `from .helper_role import ...` | la misma carpeta (`routes/`) → ❌ |
+| `from ..helper_role import ...` | una carpeta más arriba (`app_carreras/`) → ✅ |
+
+---
+
+## 4. Si algo falla
+
+| Síntoma | Qué falta |
+|---|---|
+| `ModuleNotFoundError: No module named 'helper_role'` | los `..` del import |
+| `ModuleNotFoundError: flask_principal` | `pip install flask-principal` (con el `.venv` activado) |
+| `AttributeError: 'str' object has no attribute 'name'` | el rol es texto → quita el `.name` |
+| `AttributeError: moderator` (o otro rol) | un rol borrado del `Role` sigue usándose en `HelperRole` |
+| **Siempre 403, aunque seas admin** | falta `notify_identity_changed()` después de `login_user`, o no has vuelto a hacer login |
+| Siempre 403 y el aviso está puesto | falta `principal.init_app(app)` en `create_app` |
+| Sale «Unknown role» en el log | el texto del rol en la BD no coincide con ningún valor de `Role` |
+| VS Code subraya `flask_principal` en amarillo | VS Code usa otro intérprete → `Ctrl+Shift+P` → *Python: Select Interpreter* → `.venv` |
+
+---
+
+## 5. Plan B (si no hay tiempo o la app no trae Principal)
+
+Una condición de guarda dentro de la ruta hace lo mismo, sin tocar ningún archivo más:
+
+```python
+from flask import abort
+
+@corredor_bp.route('/corredores/update/<int:id>', methods=['GET', 'POST'])
+@login_required
+def corredor_update(id):
+    if current_user.role != "admin":          # caso B: current_user.role.name
+        abort(403)
+    ...
+```
+
+**En el examen:** si el código ya trae `helper_role` montado → usa el decorador.
+Si no lo trae → plan B.

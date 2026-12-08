@@ -1,5 +1,5 @@
 from flask import Blueprint, redirect, render_template, url_for, flash, request, abort, current_app
-from flask_login import current_user, login_user, logout_user
+from flask_login import current_user, login_user, logout_user, login_required
 from .. import mail_manager
 from .. import login_manager
 from werkzeug.utils import secure_filename
@@ -11,7 +11,7 @@ import os
 from ..models import db
 from ..models.user import User
 from ..models.role import Role
-from ..forms.user_form import UserForm
+from ..forms.user_form import UserForm, ChangePasswordForm
 from ..forms.login_form import LoginForm
 from ..forms.resend_form import ResendForm
 
@@ -60,7 +60,11 @@ def register_create():
                 current_app.logger.info(f"Usuari creat: {new_register.name}")
                 current_app.logger.info(f"Registro creado: {new_register.name}")
 
-                #enviar correo con token para verificar el usuario
+                ##enviar correo con token para verificar el usuario
+                #verify_url = url_for('auth_bp.verify', id=new_register.id, token=new_register.email_token, _external=True)
+                #verify_url = url_for('auth_bp.verificar', user_id=new_register.id, email_token=new_register.email_token, _external=True)
+                #mail_manager.send_verify_msg(new_register, verify_url)
+
                 mail_manager.send_verify_msg(new_register)
 
                 #missatge d'èxit
@@ -117,7 +121,7 @@ def logout():
 @auth_bp.route('/verify/<int:user_id>/<email_token>', methods = ['GET'])
 def verificar(user_id, email_token):
     #Comprovar que existeix el registre de BD amb el mateix id i token
-    user_with_token = db.session.query(User).filter(User.id == user_id, User.email_token == email_token).one_or_none()
+    user_with_token = db.session.execute(db.select(User).where(User.id == user_id, User.email_token == email_token)).scalar_one_or_none()
 
     #En cas de trobar la coincidència, desem el camp verified amb valor CERT i esborrem el token de la base de dades 
     if user_with_token is not None:
@@ -176,6 +180,24 @@ def resend():
 
         flash("No se ha podido enviar el correo de verificación", "error")
         return render_template("auth/resend.html", form=form)
+    
+@auth_bp.route('/password', methods=['POST', 'GET'])
+@login_required
+def update_password():
+    form=ChangePasswordForm()
+    
+    if form.validate_on_submit():
+        check_password=check_password_hash(current_user.password, form.current_password.data)
+        if not check_password:
+            flash('La contraseña actual es incorrecta', 'danger')
+            return render_template('auth/cambio_password.html', form=form)
+        
+        current_user.password = generate_password_hash(form.new_password.data)
+        db.session.commit()
+        flash('Contraseña actualizada correctamente', 'success')
+        return redirect(url_for('main_bp.index'))
+    
+    return render_template('auth/cambio_password.html', form=form)
         
 
 

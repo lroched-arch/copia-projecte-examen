@@ -67,3 +67,19 @@ class ProfileUpdate(FlaskForm):
     type= SelectField("Tipo de usuario", choices=TYPE_CHOICES, default=None)
 
     submit = SubmitField("Confirmar cambios")
+    
+    
+class ChangePasswordForm(FlaskForm):
+    current_password = PasswordField("Contraseña",
+        validators = [DataRequired(message="La contraseña es obligatoria")])
+    
+    new_password = PasswordField("Nueva contraseña",
+        validators = [DataRequired(message="La contraseña es obligatoria"), 
+                     Length(min=6, message="La contraseña ha de tener 6 caracteres como mínimo"),]
+    )
+    new_password2 = PasswordField("Repite la nueva contraseña",
+        validators = [DataRequired(message="Debes repetir la contraseña"), 
+                     EqualTo("new_password", message="Las contraseñas no coinciden"),]
+    )
+    
+    submit = SubmitField("Actualizar")

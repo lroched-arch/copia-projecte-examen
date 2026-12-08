@@ -1,0 +1,13 @@
+ {% if current_user.role=='admin'%}
+        <div>
+            <form method="POST" action="{{ url_for('corredor_bp.corredor_delete', id=corredor.id) }}" class="d-inline">
+            {{ form.csrf_token }}
+                <button type="submit" class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('¿Seguro que quieres borrar a {{ corredor.nombre }}?')">
+                    Eliminar
+                </button>
+            </form>
+        </div>
+{%endif%} 
+
+añadir el form a la ruta read...
