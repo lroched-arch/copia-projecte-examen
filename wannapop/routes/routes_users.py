@@ -1,11 +1,14 @@
-from flask import Blueprint, redirect, url_for, render_template, flash, request, abort, current_app
+from flask import Blueprint, redirect, url_for, render_template, flash, request, abort, current_app, Response #import para descargar archivos
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import or_
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from werkzeug.datastructures import FileStorage
-import os
+import os #import para descargar archivos
+import io #import para descargar archivos
+import csv #import para descargar archivos
+import json #import para descargar archivos
 from datetime import datetime
 
 from ..models.user import db, User
@@ -210,5 +213,53 @@ def users_update(id):
                     return render_template('users/user_update.html', user = user, form = form)
                 
             return render_template('users/user_update.html', user=user, form=form)
+
+
             
 
+@user_bp.route('/users/export/csv')
+@login_required
+def users_export_csv():
+    users = db.session.execute(db.select(User).order_by(User.name)).scalars().all()
+
+    # 1. Un "archivo" en memoria donde escribir
+    salida = io.StringIO()
+    writer = csv.writer(salida)
+
+    # 2. Fila de cabecera y una fila por usuario
+    writer.writerow(["id", "name", "email", "created"])
+    for user in users:
+        writer.writerow([user.id, user.name, user.email, user.created.strftime('%d/%m/%Y')])
+
+    # 3. Devolverlo como archivo descargable
+    return Response(
+        salida.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=usuarios.csv"}
+    )
+
+
+@user_bp.route('/users/export/json')
+@login_required
+def users_export_json():
+    users = db.session.execute(db.select(User).order_by(User.name)).scalars().all()
+
+    # 1. Convertir cada objeto en un diccionario con los campos que queremos
+    datos = []
+    for user in users:
+        datos.append({
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "created": user.created.strftime('%d/%m/%Y'),
+        })
+
+    # 2. Pasarlo a texto JSON
+    contenido = json.dumps(datos, ensure_ascii=False, indent=2)
+
+    # 3. Devolverlo como archivo descargable
+    return Response(
+        contenido,
+        mimetype="application/json",
+        headers={"Content-Disposition": "attachment; filename=usuarios.json"}
+    )

@@ -4,6 +4,8 @@
 <main class="main-wide">
 
     <h3 class="text-center m-3"> LISTA DE USUARIOS</h3>
+    <a class="btn btn-outline-secondary" href="{{ url_for('user_bp.users_export_csv') }}">Descargar CSV</a>
+<a class="btn btn-outline-secondary" href="{{ url_for('user_bp.users_export_json') }}">Descargar JSON</a>
     <form class="my-4 d-flex justify-content-center align-items-center" action="{{ url_for('user_bp.users_list') }}" method='GET'>
         <label for="search" class="visually-hidden">Buscador</label>
         <input class="rounded mx-2 px-2" id="search" placeholder="Busca por nombre o email" name="search" value="{{ request.args.get('search', '') }}">

@@ -81,3 +81,5 @@
 2026-12-02 19:35:59,097 INFO: Oferta aceptada: <AcceptedOffer 5> [in /app/wannapop/routes/routes_sales.py:68]
 2026-12-02 19:36:09,746 INFO: Login de usuario w1@mir.cat [in /app/wannapop/routes/routes_auth.py:102]
 2026-12-02 19:36:09,746 INFO: Login de usuario w1@mir.cat [in /app/wannapop/routes/routes_auth.py:102]
+2026-12-08 18:24:07,088 INFO: Login de usuario a@mir.cat [in /app/wannapop/routes/routes_auth.py:106]
+2026-12-08 18:24:07,088 INFO: Login de usuario a@mir.cat [in /app/wannapop/routes/routes_auth.py:106]
